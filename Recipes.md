@@ -1,10 +1,10 @@
-We've written some recipes that demonstrate how to solve common problems with OkHttp. Read through them to learn about how everything works together. Cut-and-paste these examples freely; that's what they're for.
+下面有一些示例，这些示例展示了如何使用OkHttp解决一些常见的问题。如果阅读这些示例，你可以了解到这一切是怎么运作的。请随意剪切粘贴这些示例。.
 
-#### [Synchronous Get](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/SynchronousGet.java)
+#### [同步Get](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/SynchronousGet.java)
 
-Download a file, print its headers, and print its response body as a string.
+下面的例子展示了如何使用OkHttp下载一个文件、打印响应头列表和以字符串形式打印响应体。
 
-The `string()` method on response body is convenient and efficient for small documents. But if the response body is large (greater than 1 MiB), avoid `string()` because it will load the entire document into memory. In that case, prefer to process the body as a stream.
+对于较小的文档，可以使用`string()`方法方便、高效的将文档转换成字符串。但是对于体积超过1MiB的文档，请避免使用`string()`方法，因为这个方法会一次将整个文档加载进内存。对于大体积文档时，建议使用流操作。
 
 ```java
   private final OkHttpClient client = new OkHttpClient();
@@ -26,9 +26,9 @@ The `string()` method on response body is convenient and efficient for small doc
   }
 ```
 
-#### [Asynchronous Get](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/AsynchronousGet.java)
+#### [异步Get](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/AsynchronousGet.java)
 
-Download a file on a worker thread, and get called back when the response is readable. The callback is made after the response headers are ready. Reading the response body may still block. OkHttp doesn't currently offer asynchronous APIs to receive a response body in parts.
+在工作线程下载一个文件，当响应可读时会做一次回调。回调是在发生响应头准备就绪之后。此时去读取响应体可能会被阻塞。OkHttp目前没有提供异步接收部分响应体的API。
 
 ```java
   private final OkHttpClient client = new OkHttpClient();
@@ -57,15 +57,15 @@ Download a file on a worker thread, and get called back when the response is rea
   }
 ```
 
-#### [Accessing Headers](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/AccessHeaders.java)
+#### [操作Headers](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/AccessHeaders.java)
 
-Typically HTTP headers work like a `Map<String, String>`: each field has one value or none. But some headers permit multiple values, like Guava's [Multimap](http://docs.guava-libraries.googlecode.com/git/javadoc/com/google/common/collect/Multimap.html). For example, it's legal and common for an HTTP response to supply multiple `Vary` headers. OkHttp's APIs attempt to make both cases comfortable.
+HTTP头列表类似 `Map<String, String>`:每个域可能有一个值或者没有。但是需要注意，有些头允许对应多个值，比如Guava's [Multimap](http://docs.guava-libraries.googlecode.com/git/javadoc/com/google/common/collect/Multimap.html)。举个例子，对于HTTP响应来说，多个`Vary`头是合法的，也是很常见的。OkHttp的API则尝试合理的满足各种情况。
 
-When writing request headers, use `header(name, value)` to set the only occurrence of `name` to `value`. If there are existing values, they will be removed before the new value is added. Use `addHeader(name, value)` to add a header without removing the headers already present.
+当写请求头列表时，`name` 和 `value`是一对一的情况请使用`header(name, value)` 这个方法设置，如果`name`对应的`value`有值时，会覆盖掉旧的`value`。当`name` 和 `value`是一对多的情况时，使用`addHeader(name, value)` 这个方法。
 
-When reading response a header, use `header(name)` to return the _last_ occurrence of the named value. Usually this is also the only occurrence! If no value is present, `header(name)` will return null. To read all of a field's values as a list, use `headers(name)`.
+当读取响应头时，`header(name)`方法会返回对应`name`的value列表中最后一个value，如果对应`name`的value不存在，则返回null。如果想读取对应`name`的所有value，使用`headers(name)`这个方法。
 
-To visit all headers, use the `Headers` class which supports access by index.
+ `Headers`这个类支持使用索引访问头列表。
 
 ```java
   private final OkHttpClient client = new OkHttpClient();
@@ -89,7 +89,7 @@ To visit all headers, use the `Headers` class which supports access by index.
 
 #### [Posting a String](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/PostString.java)
 
-Use an HTTP POST to send a request body to a service. This example posts a markdown document to a web service that renders markdown as HTML. Because the entire request body is in memory simultaneously, avoid posting large (greater than 1 MiB) documents using this API.
+下面的例子展示了如果像Web服务端post一个markdown文件，并声明以HTML格式渲染这个markdown文件。由于整个请求体都会保存在内存中，并且是并发的（个人理解同时有多少个请求就有多少个请求体保存在内存中），所以要表面使用此API去post大于1Mib的文件。
 
 ```java
   public static final MediaType MEDIA_TYPE_MARKDOWN
@@ -120,7 +120,7 @@ Use an HTTP POST to send a request body to a service. This example posts a markd
 
 #### [Post Streaming](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/PostStreaming.java)
 
-Here we `POST` a request body as a stream. The content of this request body is being generated as it's being written. This example streams directly into the [Okio](https://github.com/square/okio) buffered sink. Your programs may prefer an `OutputStream`, which you can get from `BufferedSink.outputStream()`.
+这个例子展示了如何以流的形式`POST`。请求提的内容是通过一边一边产生的。示例中内容是直接流向OkHttp的缓冲 [Okio](https://github.com/square/okio) 中。如果你的程序可能需要一个`OutputStream`,则可以通过 `BufferedSink.outputStream()`获取。
 
 ```java
   public static final MediaType MEDIA_TYPE_MARKDOWN
@@ -165,7 +165,7 @@ Here we `POST` a request body as a stream. The content of this request body is b
 
 #### [Posting a File](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/PostFile.java)
 
-It's easy to use a file as a request body.
+十分简单，看下面例子就行，直接把一个file当做请求体
 
 ```java
   public static final MediaType MEDIA_TYPE_MARKDOWN
@@ -190,7 +190,7 @@ It's easy to use a file as a request body.
 
 #### [Posting form parameters](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/PostForm.java)
 
-Use `FormBody.Builder` to build a request body that works like an HTML `<form>` tag. Names and values will be encoded using an HTML-compatible form URL encoding.
+使用 `FormBody.Builder` 去构建一个类似HTML `<form>` 标题按(tag)样式的请求体。键值都会被URLencode。
 
 ```java
   private final OkHttpClient client = new OkHttpClient();

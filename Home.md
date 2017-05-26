@@ -1,1 +1,1 @@
-这个wiki是用来指导你如何使用Okhttp，甚至帮助你成为Okhttp的代码贡献者
+这个wiki是用来指导你如何使用Okhttp，也希望能帮助你成为Okhttp的代码贡献者
