@@ -1,40 +1,39 @@
-Although you provide only the URL, OkHttp plans its connection to your webserver using three types: URL, Address, and Route.
+使用OkHttp时，虽然只传入了URL，但是OkHttp会使用三种方式连接Web服务,分别是URL、Address和Route
 
 #### [URLs](http://square.github.io/okhttp/3.x/okhttp/okhttp3/HttpUrl.html)
 
-URLs (like `https://github.com/square/okhttp`) are fundamental to HTTP and the Internet. In addition to being a universal, decentralized naming scheme for everything on the web, they also specify how to access web resources.
+URL(类似 `https://github.com/square/okhttp`)是HTTP和互联网的基础。URL不仅可以通用的命名网络上的任何协议，它还指定了如何获取网络资源
 
-URLs are abstract:
+URL是抽象的:
+ * URLs虽然指定了本次调用是明文的 (`http`) 还是加密的 (`https`) ，但是并不指定使用哪种加密算法。也没有指定如何验证对方证书 ([HostnameVerifier](http://developer.android.com/reference/javax/net/ssl/HostnameVerifier.html)) ，也没有说明哪些证书是可信任的 ([SSLSocketFactory](http://developer.android.com/reference/org/apache/http/conn/ssl/SSLSocketFactory.html))。
+ * URL既不指定使用哪个代理服务器，也不指定如何验证代理服务器
 
- * They specify that the call may be plaintext (`http`) or encrypted (`https`), but not which cryptographic algorithms should be used. Nor do they specify how to verify the peer's certificates (the [HostnameVerifier](http://developer.android.com/reference/javax/net/ssl/HostnameVerifier.html)) or which certificates can be trusted (the [SSLSocketFactory](http://developer.android.com/reference/org/apache/http/conn/ssl/SSLSocketFactory.html)).
- * They don't specify whether a specific proxy server should be used or how to authenticate with that proxy server.
-
-They're also concrete: each URL identifies a specific path (like `/square/okhttp`) and query (like `?q=sharks&lang=en`). Each webserver hosts many URLs.
+URL也是具体的:每个URL表明了一个指定的路径 (类似 `/square/okhttp`) 和查询参数 (类似 `?q=sharks&lang=en`)。每个Web服务可以对应多个URL。
 
 #### [Addresses](http://square.github.io/okhttp/3.x/okhttp/okhttp3/Address.html)
 
-Addresses specify a webserver (like `github.com`) and all of the **static** configuration necessary to connect to that server: the port number, HTTPS settings, and preferred network protocols (like HTTP/2 or SPDY).
+Addresses指定了一个Web服务 (like `github.com`) 和连接这个服务所需的所有 **静态** 配置,这些配置如:端口号、HTTPS相关设置以及建议使用的协议(类似 HTTP/2 or SPDY)。
 
-URLs that share the same address may also share the same underlying TCP socket connection. Sharing a connection has substantial performance benefits: lower latency, higher throughput (due to [TCP slow start](http://www.igvita.com/2011/10/20/faster-web-vs-tcp-slow-start/)) and conserved battery. OkHttp uses a [ConnectionPool](http://square.github.io/okhttp/3.x/okhttp/okhttp3/ConnectionPool.html) that automatically reuses HTTP/1.x connections and multiplexes HTTP/2 and SPDY connections.
+使用同样address的URL有可能使用同样的TCP端口连接。复用连接有诸多好处:降低延迟、提高吞吐量(由于[TCP slow start](http://www.igvita.com/2011/10/20/faster-web-vs-tcp-slow-start/))和降低电耗。OkHttp通过使用 [ConnectionPool](http://square.github.io/okhttp/3.x/okhttp/okhttp3/ConnectionPool.html) 自动重用HTTP/1.x类型的连接、多路复用 HTTP/2、SPDY连接。
 
-In OkHttp some fields of the address come from the URL (scheme, hostname, port) and the rest come from the [OkHttpClient](http://square.github.io/okhttp/3.x/okhttp/okhttp3/OkHttpClient.html).
+Address的一部分域是OkHttp从URL中获取的，比如协议、主机名和端口号，剩下的一部分域是通过 [OkHttpClient](http://square.github.io/okhttp/3.x/okhttp/okhttp3/OkHttpClient.html)获取。
 
 #### [Routes](http://square.github.io/okhttp/3.x/okhttp/okhttp3/Route.html)
 
-Routes supply the **dynamic** information necessary to actually connect to a webserver. This is the specific IP address to attempt (as discovered by a DNS query), the exact proxy server to use (if a [ProxySelector](http://developer.android.com/reference/java/net/ProxySelector.html) is in use), and which version of TLS to negotiate (for HTTPS connections).
+Routes提供链接一个Web服务必要的**动态**信息，比如：指定的IP(通过DNS查询得到)、指定的代理服务器(如果使用了[ProxySelector](http://developer.android.com/reference/java/net/ProxySelector.html))以及使用什么版本的安全传输层协议(针对HTTPS协议)
 
-There may be many routes for a single address. For example, a webserver that is hosted in multiple datacenters may yield multiple IP addresses in its DNS response.
+一个Address可能会对应多个Route。比如一个Web服务是部署在多个数据中心上，则DNS查询返回中可能就会包含有多个对应的IP地址。
 
 #### [Connections](http://square.github.io/okhttp/3.x/okhttp/okhttp3/Connection.html)
 
-When you request a URL with OkHttp, here's what it does:
+当你使用OkHttp向一个URL发送请求时，OkHttp内部是这样运作的:
 
- 1. It uses the URL and configured OkHttpClient to create an **address**. This address specifies how we'll connect to the webserver.
- 2. It attempts to retrieve a connection with that address from the **connection pool**.
- 3. If it doesn't find a connection in the pool, it selects a **route** to attempt. This usually means making a DNS request to get the server's IP addresses. It then selects a TLS version and proxy server if necessary.
- 4. If it's a new route, it connects by building either a direct socket connection, a TLS tunnel (for HTTPS over an HTTP proxy), or a direct TLS connection. It does TLS handshakes as necessary.
- 5. It sends the HTTP request and reads the response.
+ 1. OkHttp使用URL和一个配置好的OkHttpClient对象来创建一个**address**。这个address指定如何去连接Web服务。
+ 2. OkHttp会尝试从**连接池(connection pool)**中获取对应这个address的连接。
+ 3. 如果第2步没有获取到连接，会选择一个**route**尝试。这步通常会发起一个DNS查询以获取到服务的IP地址。如果有必要的话，也会设置安全传输层协议(TLS)版本和指定代理服务器
+ 4. 如果是一个新的route,OkHttp会自动选择通过socket、TLS通道(针对使用HTTP proxy的HTTPS)或者TLS创建连接。如果有必要的话也会做TLS握手。
+ 5. OkHttp发送请求或读取响应
 
-If there's a problem with the connection, OkHttp will select another route and try again. This allows OkHttp to recover when a subset of a server's addresses are unreachable. It's also useful when a pooled connection is stale or if the attempted TLS version is unsupported.
+如果连接的过程中出现问题，OkHttp会自动选择其他route尝试重连。这种设计会让OkHttp发现一部分对应该服务已失效的地址。这样的设计让OkHttp在连接池中的某个连接失效或者尝试的TLS版本不支持的时候依然可用。
 
-Once the response has been received, the connection will be returned to the pool so it can be reused for a future request. Connections are evicted from the pool after a period of inactivity.
+当接受到响应时，对应的连接会返回到连接池中，这样在发送后续的请求时，可以重用该连接。如果连接在很长一段时间没有被使用时会被自动释放掉。
