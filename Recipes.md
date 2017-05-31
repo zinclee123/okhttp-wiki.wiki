@@ -211,9 +211,9 @@ HTTP头列表类似 `Map<String, String>`:每个域可能有一个值或者没�
   }
 ```
 
-#### [Posting a multipart request](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/PostMultipart.java)
+#### [Post一个复杂多部分的请求](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/PostMultipart.java)
 
-`MultipartBody.Builder` can build sophisticated request bodies compatible with HTML file upload forms. Each part of a multipart request body is itself a request body, and can define its own headers. If present, these headers should describe the part body, such as its `Content-Disposition`. The `Content-Length` and `Content-Type` headers are added automatically if they're available.
+可以使用`MultipartBody.Builder`构建一个复杂、兼容HTML文件上传表单的请求体。请求体的每个部分自身也是一个请求体，每一部分也可以定义自身的请求头列表。如果设置了请求头，则这些请求头应该描述自己属于那部分的请求体，例如通过`Content-Disposition`描述。`Content-Length`和`Content-Type` 请求头会被自动判别、计算并添加到请求头列表中。
 
 ```java
   private static final String IMGUR_CLIENT_ID = "...";
@@ -243,11 +243,11 @@ HTTP头列表类似 `Map<String, String>`:每个域可能有一个值或者没�
   }
 ```
 
-#### [Parse a JSON Response With Gson](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/ParseResponseWithGson.java)
+#### [使用Gson转换JSON样式响应](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/ParseResponseWithGson.java)
 
-[Gson](http://code.google.com/p/google-gson/) is a handy API for converting between JSON and Java objects. Here we're using it to decode a JSON response from a GitHub API.
+使用[Gson](http://code.google.com/p/google-gson/) 工具可以很方便的在JSON字符串和Java对象之间进行转换。下面是一个使用Gson转换GitHub API返回的例子。
 
-Note that `ResponseBody.charStream()` uses the `Content-Type` response header to select which charset to use when decoding the response body. It defaults to `UTF-8` if no charset is specified.
+需要注意的是，在解码请求体时，`ResponseBody.charStream()` 这个方法是根据请求头列表中的`Content-Type`决定使用那种字符集进行解码。如果没有指定字符集，则默认使用 `UTF-8`。 
 
 ```java
   private final OkHttpClient client = new OkHttpClient();
@@ -276,13 +276,13 @@ Note that `ResponseBody.charStream()` uses the `Content-Type` response header to
   }
 ```
 
-#### [Response Caching](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/CacheResponse.java)
+#### [缓存响应](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/CacheResponse.java)
 
-To cache responses, you'll need a cache directory that you can read and write to, and a limit on the cache's size. The cache directory should be private, and untrusted applications should not be able to read its contents!
+为了缓存响应，你需要指定一个有读写权限的的文件夹（路径）、指定缓存空间的大小。缓存文件夹应该是私有的，不被信任的应用应无法读取缓存内存。
 
-It is an error to have multiple caches accessing the same cache directory simultaneously. Most applications should call `new OkHttpClient()` exactly once, configure it with their cache, and use that same instance everywhere. Otherwise the two cache instances will stomp on each other, corrupt the response cache, and possibly crash your program.
+不应该出现多个缓存并发的使用一个缓存文件夹的情况。通常来说，应用在其声明周期中应该只调用一次 `new OkHttpClient()`，并在创建的时候配置好缓存，然后在任何需要发送HTTP网络请求时使用之前创建好的OkHttpClient对象（简言之，应该通过单例模式使用OkHttpClient）。否则的话，多个缓存实例会互相重写、使缓存出现错误，更甚至导致程序崩溃。
 
-Response caching uses HTTP headers for all configuration. You can add request headers like `Cache-Control: max-stale=3600` and OkHttp's cache will honor them. Your webserver configures how long responses are cached with its own response headers, like `Cache-Control: max-age=9600`. There are cache headers to force a cached response, force a network response, or force the network response to be validated with a conditional GET.
+响应缓存是根据HTTP请求头列表完成所有配置的。你可以向请求头列表中添加类似`Cache-Control: max-stale=3600`这样的缓存相关的请求头，OkHttp的缓存则会遵循这些缓存配置。你的Web服务也可以通过类似`Cache-Control: max-age=9600`这样的响应头来配置缓存的失效时间。可以通过设置头列表强制获取来自缓存的响应、强制获取来自网络的响应或者通过GET强制验证一个网络响应(原文：There are cache headers to force a cached response, force a network response, or force the network response to be validated with a conditional GET.)。
 
 ```java
   private final OkHttpClient client;
@@ -320,11 +320,13 @@ Response caching uses HTTP headers for all configuration. You can add request he
     System.out.println("Response 2 equals Response 1? " + response1Body.equals(response2Body));
   }
 ```
-To prevent a response from using the cache, use [`CacheControl.FORCE_NETWORK`](http://square.github.io/okhttp/3.x/okhttp/okhttp3/CacheControl.html#FORCE_NETWORK). To prevent it from using the network, use [`CacheControl.FORCE_CACHE`](http://square.github.io/okhttp/3.x/okhttp/okhttp3/CacheControl.html#FORCE_CACHE). Be warned: if you use `FORCE_CACHE` and the response requires the network, OkHttp will return a `504 Unsatisfiable Request` response.
+使用[`CacheControl.FORCE_NETWORK`](http://square.github.io/okhttp/3.x/okhttp/okhttp3/CacheControl.html#FORCE_NETWORK)避免获得缓存中的响应。使用[`CacheControl.FORCE_CACHE`](http://square.github.io/okhttp/3.x/okhttp/okhttp3/CacheControl.html#FORCE_CACHE)避免从网络获取响应。注意:如果使用了
+`FORCE_CACHE`的同时，响应又要求必须从网络获得，则OkHttp会返回`504 Unsatisfiable Request` 这样的响应。
 
-#### [Canceling a Call](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/CancelCall.java)
 
-Use `Call.cancel()` to stop an ongoing call immediately. If a thread is currently writing a request or reading a response, it will receive an `IOException`. Use this to conserve the network when a call is no longer necessary; for example when your user navigates away from an application. Both synchronous and asynchronous calls can be canceled.
+#### [取消Call](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/CancelCall.java)
+
+调用`Call.cancel()`可以立即取消一个即将发生的Call。如果有一个线程已经在写请求或者读响应则会抛出一个 `IOException`异常。当一个Call不再是必要的时候可以调用这种方法取消，比如在用户离开应用时。同步、异步的Call都可以被取消。
 
 ```java
   private final ScheduledExecutorService executor = Executors.newScheduledThreadPool(1);
@@ -359,9 +361,9 @@ Use `Call.cancel()` to stop an ongoing call immediately. If a thread is currentl
   }
 ```
 
-#### [Timeouts](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/ConfigureTimeouts.java)
+#### [超时](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/ConfigureTimeouts.java)
 
-Use timeouts to fail a call when its peer is unreachable. Network partitions can be due to client connectivity problems, server availability problems, or anything between. OkHttp supports connect, read, and write timeouts.
+当服务不可达时，可以使用超时机制来结束一个Call。客户端连接问题、服务端可用性问题或者任何客户端和服务端之间的问题都可能导致网络不可达。OkHttp支持连接、读、写超时。
 
 ```java
   private final OkHttpClient client;
@@ -384,9 +386,9 @@ Use timeouts to fail a call when its peer is unreachable. Network partitions can
   }
 ```
 
-#### [Per-call Configuration](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/PerCallSettings.java)
+#### [单独Call的配置](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/PerCallSettings.java)
 
-All the HTTP client configuration lives in `OkHttpClient` including proxy settings, timeouts, and caches. When you need to change the configuration of a single call, call `OkHttpClient.newBuilder()`. This returns a builder that shares the same connection pool, dispatcher, and configuration with the original client. In the example below, we make one request with a 500 ms timeout and another with a 3000 ms timeout.
+HTTP客户端所有配置都在`OkHttpClient`中，包括代理设置、超时和缓存。使用 `OkHttpClient.newBuilder()`当你需要单独配置一个Call时。上述方法会返回一个builder，这个builder与原始的客户端共享同样的连接池、分发器和配置。下面的例子展示了如果创建一个500ms超时的请求和一个3000ms超时的请求。
 
 ```java
   private final OkHttpClient client = new OkHttpClient();
@@ -422,11 +424,13 @@ All the HTTP client configuration lives in `OkHttpClient` including proxy settin
   }
 ```
 
-#### [Handling authentication](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/Authenticate.java)
+#### [认证处理](https://github.com/square/okhttp/blob/master/samples/guide/src/main/java/okhttp3/recipes/Authenticate.java)
 
-OkHttp can automatically retry unauthenticated requests. When a response is `401 Not Authorized`, an `Authenticator` is asked to supply credentials. Implementations should build a new request that includes the missing credentials. If no credentials are available, return null to skip the retry.
+OkHttp可以自动重试未认证的请求。当响应得到的是`401 Not Authorized`，会向一个`Authenticator`请求提供证书。 
+应在`Authenticator`接口实现中应创建一个包含缺失的证书的请求。如果没有可用的证书，则不会重试直接返回null。
 
-Use `Response.challenges()` to get the schemes and realms of any authentication challenges. When fulfilling a `Basic` challenge, use `Credentials.basic(username, password)` to encode the request header.
+
+可以通过调用`Response.challenges()` 以获取认证(authentication challenge)的协议(scheme)和范围(realm)。当进行`Basic`认证时，使用`Credentials.basic(username, password)` 对请求头进行编码。
 
 ```java
   private final OkHttpClient client;
@@ -458,7 +462,7 @@ Use `Response.challenges()` to get the schemes and realms of any authentication 
   }
 ```
 
-To avoid making many retries when authentication isn't working, you can return null to give up. For example, you may want to skip the retry when these exact credentials have already been attempted:
+当认证无效时，为了避免过多的重试，可以在实现中返回null以表明放弃重试。比如，当所有证书都尝试过后你可能希望跳过重试:
 
 ```java
   if (credential.equals(response.request().header("Authorization"))) {
@@ -466,7 +470,7 @@ To avoid making many retries when authentication isn't working, you can return n
    }
 ```
 
-You may also skip the retry when you’ve hit an application-defined attempt limit:
+你也可能希望在达到几次重试失败之后不再重试:
 
 ```java
   if (responseCount(response) >= 3) {
@@ -474,7 +478,7 @@ You may also skip the retry when you’ve hit an application-defined attempt lim
   }
 ```
 
-This above code relies on this `responseCount()` method:
+上面对应的`responseCount()` 方法的代码如下:
 
 ```java
   private int responseCount(Response response) {
